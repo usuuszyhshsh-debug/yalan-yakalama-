@@ -11,7 +11,7 @@
 <nav class="nav"><button class="tab active" data-view="review">▣ Video inceleme</button><button class="tab" data-view="text">⌕ Metin analizi</button><button class="tab" data-view="academy">◈ Akademi</button><button class="tab" data-view="cases">▤ Dosyalarım</button></nav>
 <main>
 <section id="view-review" class="view active">
-<div class="heading"><div><p class="eyebrow">DOSYA LABORATUVARI / 01</p><h1>Görüntüyü incele.<br><em>Kanıtı ayır.</em></h1><p class="sub">Video yükle veya kamerayla kayıt al. Zaman damgalı gözlemlerini ve konuşma metnini birlikte değerlendir.</p></div><div class="statusbox"><small>İNCELEME DURUMU</small><b id="reviewStatus">BEKLEMEDE</b><small>Otomatik suçlama yapılmaz</small></div></div>
+<div class="heading"><div><p class="eyebrow">DOSYA LABORATUVARI / 01</p><h1>Görüntüyü incele.<br><em>Kanıtı ayır.</em></h1><p class="sub">Yalnızca video dosyası yükle. Her saniyeden bir kare çıkar; zaman damgalı gözlemlerini ve konuşma metnini birlikte değerlendir.</p></div><div class="statusbox"><small>İNCELEME DURUMU</small><b id="reviewStatus">BEKLEMEDE</b><small>Otomatik suçlama yapılmaz</small></div></div>
 <div class="review-grid">
 <section class="panel"><div class="panelhead"><div class="index">A</div><div><h2>Video kaynağı</h2><p>Dosya veya canlı kamera</p></div><span class="tag">YEREL İŞLEM</span></div>
 <div id="dropZone" class="drop"><div class="uploadicon">↥</div><b>Videonu buraya bırak</b><small>veya cihazından dosya seç</small><button id="chooseVideo" class="btn primary">Video seç</button><input id="videoFile" type="file" accept="video/*" hidden><small class="muted">MP4, WebM ve tarayıcının desteklediği diğer biçimler</small></div>
@@ -25,8 +25,8 @@
 <label for="noteText">Gözlemin</label><textarea id="noteText" class="field" rows="4" placeholder="Örn. 00:42 — Kişi cümlesini düzeltti. Ne gördüğünü yaz; nedenini tahmin etme."></textarea><button id="addNote" class="btn primary wide">＋ Zaman çizelgesine ekle</button>
 <div class="timeline-title"><b>Gözlem kayıtları</b><small id="noteCount">0 kayıt</small></div><div id="notesList" class="notes empty">Henüz gözlem yok. Videoyu durdurup o an için not ekleyebilirsin.</div></section></div>
 <section class="panel transcript"><div class="panelhead"><div class="index">C</div><div><h2>Konuşma ve iddialar</h2><p>Videoda söylenenleri veya kontrol etmek istediğin iddiayı yaz.</p></div><span class="tag">METİN GİRDİSİ</span></div>
-<textarea id="videoTranscript" class="field" rows="5" placeholder="Konuşmayı buraya yaz veya konuşma dökümünü yapıştır. Kimin ne söylediğini ve mümkünse zamanını belirt."></textarea>
-<div class="actionsline"><small>Bu sürüm ses kaydını otomatik yazıya çevirmez. Metni sen ekleyebilirsin.</small><button id="analyzeVideo" class="btn primary">İnceleme raporu oluştur →</button></div><div id="videoReport" class="report"></div></section>
+<textarea id="videoTranscript" class="field" rows="5" placeholder="Her satıra zaman damgası ekle: [00:15] Şu cümleyi söyledi. Konuşma dökümünü buraya yapıştır."></textarea>
+<div class="actionsline"><small>Bu sürüm sesi otomatik yazıya çevirmez. Metni zaman damgasıyla sen ekleyebilirsin.</small><button id="analyzeVideo" class="btn primary">İnceleme raporu oluştur →</button></div><div id="videoReport" class="report"></div></section>
 </section>
 
 <section id="view-text" class="view">
