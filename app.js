@@ -30,9 +30,9 @@ function setFile(file,message){
  $("metaName").textContent=file.name||"Kamera kaydı";$("metaDuration").textContent="Yükleniyor…";$("metaResolution").textContent="—";$("metaSize").textContent=bytes(file.size);$("metaHash").textContent="Hesaplanıyor…";$("reviewStatus").textContent="VİDEO YÜKLENDİ";$("recordStatus").textContent=message||"Video hazır; sunucuya gönderilmedi.";hashFile(file)
 }
 async function hashFile(file){
- if(!crypto||!crypto.subtle){$("metaHash").textContent="SHA-256 desteklenmiyor.";return}
+ if(!window.crypto||!window.crypto.subtle){$("metaHash").textContent="SHA-256 desteklenmiyor.";return}
  if(file.size>100*1024*1024){$("metaHash").textContent="100 MB üzeri dosyada hesaplanmadı.";return}
- try{const buf=await file.arrayBuffer(),dig=await crypto.subtle.digest("SHA-256",buf);$("metaHash").textContent=Array.from(new Uint8Array(dig)).map(b=>b.toString(16).padStart(2,"0")).join("")}
+ try{const buf=await file.arrayBuffer(),dig=await window.crypto.subtle.digest("SHA-256",buf);$("metaHash").textContent=Array.from(new Uint8Array(dig)).map(b=>b.toString(16).padStart(2,"0")).join("")}
  catch(e){$("metaHash").textContent="Özet hesaplanamadı."}
 }
 $("chooseVideo").addEventListener("click",()=>$("videoFile").click());
@@ -47,7 +47,7 @@ $("recordStart").addEventListener("click",async()=>{
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Kamera kaydı bu tarayıcıda desteklenmiyor. HTTPS bağlantısını dene.");return}
  try{
  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:true});
- const v=$("videoPlayer");revokeUrl();v.removeAttribute("src");v.srcObject=stream;v.muted=true;v.controls=false;$("dropZone").hidden=true;$("videoStage").hidden=false;
+ const v=$("videoPlayer");revokeUrl();v.removeAttribute("src");v.srcObject=stream;v.muted=true;v.controls=false;v.play().catch(()=>{});$("dropZone").hidden=true;$("videoStage").hidden=false;
  chunks=[];let opt={};if(MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus"))opt.mimeType="video/webm;codecs=vp9,opus";else if(MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus"))opt.mimeType="video/webm;codecs=vp8,opus";
  recorder=new MediaRecorder(stream,opt);recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
  recorder.onerror=()=>{toast("Kamera kaydında hata oldu.");stopStream()};
