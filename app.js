@@ -26,7 +26,7 @@ function revokeUrl(){if(fileUrl){URL.revokeObjectURL(fileUrl);fileUrl=null}}
 function setFile(file,message){
  if(!file||!file.type.startsWith("video/")){toast("Lütfen video dosyası seç.");return}
  clearScannedFrames();revokeUrl();currentFile=file;fileUrl=URL.createObjectURL(file);const v=$("videoPlayer");v.src=fileUrl;v.load();$("dropZone").hidden=true;$("videoStage").hidden=false;
- $("metaName").textContent=file.name||"Kamera kaydı";$("metaDuration").textContent="Yükleniyor…";$("metaResolution").textContent="—";$("metaSize").textContent=bytes(file.size);$("metaHash").textContent="Hesaplanıyor…";$("reviewStatus").textContent="VİDEO YÜKLENDİ";$("scanStatus").textContent=message||"Video hazır; dosya cihazdan gönderilmedi."hashFile(file)
+ $("metaName").textContent=file.name||"Kamera kaydı";$("metaDuration").textContent="Yükleniyor…";$("metaResolution").textContent="—";$("metaSize").textContent=bytes(file.size);$("metaHash").textContent="Hesaplanıyor…";$("reviewStatus").textContent="VİDEO YÜKLENDİ";$("scanStatus").textContent=message||"Video hazır; dosya cihazdan gönderilmedi.";hashFile(file)
 }
 async function hashFile(file){
  if(!window.crypto||!window.crypto.subtle){$("metaHash").textContent="SHA-256 desteklenmiyor.";return}
