@@ -26,7 +26,7 @@ function revokeUrl(){if(fileUrl){URL.revokeObjectURL(fileUrl);fileUrl=null}}
 function setFile(file,message){
  if(!file||!file.type.startsWith("video/")){toast("Lütfen video dosyası seç.");return}
  clearScannedFrames();revokeUrl();currentFile=file;fileUrl=URL.createObjectURL(file);const v=$("videoPlayer");v.src=fileUrl;v.load();$("dropZone").hidden=true;$("videoStage").hidden=false;
- $("metaName").textContent=file.name||"Kamera kaydı";$("metaDuration").textContent="Yükleniyor…";$("metaResolution").textContent="—";$("metaSize").textContent=bytes(file.size);$("metaHash").textContent="Hesaplanıyor…";$("reviewStatus").textContent="VİDEO YÜKLENDİ";$("scanStatus").textContent=message||"Video hazır; dosya cihazdan gönderilmedi.";hashFile(file)
+ $("metaName").textContent=file.name||"Video dosyası";$("metaDuration").textContent="Yükleniyor…";$("metaResolution").textContent="—";$("metaSize").textContent=bytes(file.size);$("metaHash").textContent="Hesaplanıyor…";$("reviewStatus").textContent="VİDEO YÜKLENDİ";$("scanStatus").textContent=message||"Video hazır; dosya cihazdan gönderilmedi.";hashFile(file)
 }
 async function hashFile(file){
  if(!window.crypto||!window.crypto.subtle){$("metaHash").textContent="SHA-256 desteklenmiyor.";return}
@@ -165,6 +165,16 @@ function reportStart(title,subtitle){
  const card=document.createElement("div");card.className="report-card";const h=document.createElement("div");h.className="report-title";h.textContent=title;const small=document.createElement("small");small.textContent=subtitle;h.appendChild(small);card.appendChild(h);
  const d=document.createElement("div");d.className="disclaimer";d.textContent="DOĞRULUK HÜKMÜ VERİLEMEZ. Video, yüz hareketi, mikro ifade, ses tonu ve metin kalıpları tek başına bir kişinin yalan söylediğini veya doğru söylediğini kanıtlamaz.";card.appendChild(d);return card
 }
+function parseTimedStatements(text){
+ return text.split(/\r?\n/).map(line=>{
+  const match=line.match(/^\s*\[?(\d{1,2}:\d{2}(?::\d{2})?)\]?\s*(?:[-–—:|]\s*)?(.+)$/);
+  if(!match)return null;
+  const parts=match[1].split(":").map(Number);
+  const seconds=parts.length===3?parts[0]*3600+parts[1]*60+parts[2]:parts[0]*60+parts[1];
+  if(!Number.isFinite(seconds)||!match[2].trim())return null;
+  return {seconds,text:match[2].trim()};
+ }).filter(Boolean);
+}
 $("analyzeVideo").addEventListener("click",()=>{
  const txt=$("videoTranscript").value.trim();if(!currentFile&&!txt&&!notes.length){toast("Video, metin veya gözlem ekle.");return}
  const card=reportStart("Video inceleme raporu","Kaydedilen verilerin düzenli özeti; otomatik yalan algılaması değildir.");
@@ -172,6 +182,8 @@ $("analyzeVideo").addEventListener("click",()=>{
  section(card,"SANİYE SANİYE KARE ÇIKARIMI",frames.length?frames.length+" adet kare çıkarıldı. Her kare videodaki ilgili saniyeyi temsil eden küçük görseldir; yüz, duygu veya yalan analizi yapılmış değildir.":"Henüz saniye saniye kare çıkarımı yapılmadı.");
  section(card,"GÖZLEMLER",notes.length?notes.map(n=>time(n.time)+" — "+n.type+": "+n.text).join("\n"):"Zaman damgalı gözlem eklenmedi.");
  section(card,"KONUŞMA METNİ",txt||"Konuşma metni eklenmedi.");
+ const timed=parseTimedStatements(txt);
+ section(card,"ZAMAN DAMGALI İFADELER",timed.length?timed.map(item=>time(item.seconds)+" — "+item.text).join("\n")+"\nBu zamanlar metinden okunmuştur; ifadelerin doğru veya yanlış olduğu otomatik belirlenmemiştir.":"Zaman damgalı ifade bulunamadı. Her satırı [00:15] İfade biçiminde yazabilirsin.");
  const s=document.createElement("div");s.className="report-section";const h=document.createElement("h4");h.textContent="SONRAKİ KONTROLLER";const ul=document.createElement("ul");checklist(txt,notes).forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li)});s.append(h,ul);card.appendChild(s);
  $("videoReport").innerHTML="";$("videoReport").appendChild(card);$("reviewStatus").textContent="RAPOR OLUŞTU";draftSave();toast("İnceleme raporu hazır.")
 });
