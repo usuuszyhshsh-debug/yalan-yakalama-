@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 const $=id=>document.getElementById(id), STORE="iz-surucu-v1";
-let notes=[],frames=[],currentFile=null,fileUrl=null,recorder=null,stream=null,chunks=[],installEvent=null,toastTimer=null;
+let notes=[],frames=[],frameUrls=[],currentFile=null,fileUrl=null,installEvent=null,toastTimer=null,scanBusy=false;
 let cases=readCases();
 const lessons=[
 {id:"micro",n:"01 / DAVRANIŞ",title:"Mikro ifadeler nedir?",summary:"Kısa süreli yüz hareketleri ve bilimsel sınırlar.",keys:["mikro","microexpression","yüz ifadesi"],body:"Mikro ifade, çok kısa sürebilen bir yüz hareketini anlatmak için kullanılan terimdir. Böyle bir hareket kişinin o anda yaşadığı duygu, şaşkınlık veya başka bir tepkiyle ilişkili olabilir; fakat yalan söylediğini göstermez. Aynı hareket farklı nedenlerle ortaya çıkabilir. Tek bir kareden duygu, niyet veya doğruluk hükmü çıkarmak doğru değildir.",take:"Gözlem: “Kaşlar kısa süre yukarı kalktı.” Yorum: “Kesin yalan söylüyor.” İlk cümle betimlemedir; ikincisi kanıtsız sonuçtur.",ask:"Bu hareketi başka ne açıklayabilir? Işık ve açı uygun mu? Aynı davranış kişinin olağan hâlinde de var mı?"},
@@ -22,12 +22,11 @@ function bytes(n){if(!n)return"—";let v=n,i=0,u=["B","KB","MB","GB"];while(v>=
 function switchView(v){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.view===v));document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active",s.id==="view-"+v));scrollTo({top:0,behavior:"smooth"})}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>switchView(b.dataset.view)));
 $("helpBtn").addEventListener("click",()=>$("helpDialog").showModal());$("closeHelp").addEventListener("click",()=>$("helpDialog").close());
-function stopStream(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
 function revokeUrl(){if(fileUrl){URL.revokeObjectURL(fileUrl);fileUrl=null}}
 function setFile(file,message){
  if(!file||!file.type.startsWith("video/")){toast("Lütfen video dosyası seç.");return}
- stopStream();revokeUrl();currentFile=file;fileUrl=URL.createObjectURL(file);const v=$("videoPlayer");v.src=fileUrl;v.load();$("dropZone").hidden=true;$("videoStage").hidden=false;
- $("metaName").textContent=file.name||"Kamera kaydı";$("metaDuration").textContent="Yükleniyor…";$("metaResolution").textContent="—";$("metaSize").textContent=bytes(file.size);$("metaHash").textContent="Hesaplanıyor…";$("reviewStatus").textContent="VİDEO YÜKLENDİ";$("recordStatus").textContent=message||"Video hazır; sunucuya gönderilmedi.";hashFile(file)
+ clearScannedFrames();revokeUrl();currentFile=file;fileUrl=URL.createObjectURL(file);const v=$("videoPlayer");v.src=fileUrl;v.load();$("dropZone").hidden=true;$("videoStage").hidden=false;
+ $("metaName").textContent=file.name||"Kamera kaydı";$("metaDuration").textContent="Yükleniyor…";$("metaResolution").textContent="—";$("metaSize").textContent=bytes(file.size);$("metaHash").textContent="Hesaplanıyor…";$("reviewStatus").textContent="VİDEO YÜKLENDİ";$("scanStatus").textContent=message||"Video hazır; dosya cihazdan gönderilmedi."hashFile(file)
 }
 async function hashFile(file){
  if(!window.crypto||!window.crypto.subtle){$("metaHash").textContent="SHA-256 desteklenmiyor.";return}
@@ -42,25 +41,98 @@ $("videoFile").addEventListener("change",e=>{if(e.target.files[0])setFile(e.targ
 $("dropZone").addEventListener("drop",e=>{const f=e.dataTransfer.files[0];if(f)setFile(f,"Sürükle-bırak ile açıldı.")});
 $("videoPlayer").addEventListener("loadedmetadata",()=>{const v=$("videoPlayer");$("metaDuration").textContent=time(v.duration);$("metaResolution").textContent=v.videoWidth+" × "+v.videoHeight+" px";$("videoClock").textContent="00:00 / "+time(v.duration)});
 $("videoPlayer").addEventListener("timeupdate",()=>{$("videoClock").textContent=time($("videoPlayer").currentTime)+" / "+time($("videoPlayer").duration)});
-$("videoPlayer").addEventListener("error",()=>{$("recordStatus").textContent="Video açılamadı. Biçim tarayıcı tarafından desteklenmiyor olabilir."});
-$("recordStart").addEventListener("click",async()=>{
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast("Kamera kaydı bu tarayıcıda desteklenmiyor. HTTPS bağlantısını dene.");return}
+$("videoPlayer").addEventListener("error",()=>{$("scanStatus").textContent="Video açılamadı. Biçim tarayıcı tarafından desteklenmiyor olabilir."});
+function clearScannedFrames(){
+ frameUrls.forEach(url=>URL.revokeObjectURL(url));
+ frameUrls=[];frames=[];
+ const grid=$("framesStrip");if(grid)grid.innerHTML="";
+ if(grid)grid.hidden=true;
+}
+function seekToSecond(video,second){
+ return new Promise((resolve,reject)=>{
+  if(Math.abs(video.currentTime-second)<0.02){
+   requestAnimationFrame(()=>requestAnimationFrame(resolve));return;
+  }
+  let done=false;
+  const finish=(error)=>{
+   if(done)return;done=true;clearTimeout(timer);
+   video.removeEventListener("seeked",onSeeked);
+   video.removeEventListener("error",onError);
+   error?reject(error):resolve();
+  };
+  const onSeeked=()=>finish();
+  const onError=()=>finish(new Error("Video karesine erişilemedi."));
+  const timer=setTimeout(()=>finish(new Error("Video arama işlemi zaman aşımına uğradı.")),8000);
+  video.addEventListener("seeked",onSeeked,{once:true});
+  video.addEventListener("error",onError,{once:true});
+  try{video.currentTime=second;}catch(error){finish(error);}
+ });
+}
+function makeThumbnail(video,canvas,context){
+ const maxWidth=320;
+ const scale=Math.min(1,maxWidth/video.videoWidth);
+ canvas.width=Math.max(1,Math.round(video.videoWidth*scale));
+ canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+ context.drawImage(video,0,0,canvas.width,canvas.height);
+ return new Promise(resolve=>canvas.toBlob(blob=>resolve(blob),"image/jpeg",0.58));
+}
+function addFrameCard(frame){
+ const grid=$("framesStrip"),button=document.createElement("button");
+ button.type="button";button.className="frame-card";
+ button.title=time(frame.second)+" zamanına git";
+ const image=document.createElement("img");image.src=frame.url;image.alt=time(frame.second)+" video karesi";image.loading="lazy";image.decoding="async";
+ const label=document.createElement("span");label.textContent=time(frame.second);
+ button.append(image,label);
+ button.addEventListener("click",()=>{
+  const video=$("videoPlayer");video.currentTime=Math.min(frame.second,Math.max(0,video.duration-0.02));
+  $("scanStatus").textContent=time(frame.second)+" karesi seçildi. Bu karedeki olayları ayrıca gözlem notu olarak yazabilirsin.";
+ });
+ grid.appendChild(button);grid.hidden=false;
+}
+async function scanEverySecond(){
+ if(scanBusy)return;
+ const video=$("videoPlayer"),duration=video.duration;
+ if(!currentFile||!Number.isFinite(duration)||duration<=0){toast("Önce bir video yükle ve açılmasını bekle.");return;}
+ const total=Math.ceil(duration);
+ if(total>1800){toast("Bu video 30 dakikadan uzun. Telefon belleğini korumak için 30 dakikalık parçalar hâlinde incele.");return;}
+ if(!confirm("Video boyunca her tam saniye için bir kare çıkarılacak. "+total+" kare hazırlanacak. Video cihazından yüklenmeyecek. Devam edilsin mi?"))return;
+ scanBusy=true;
+ const button=$("scanVideo"),progress=$("scanProgress"),originalTime=video.currentTime||0,wasPlaying=!video.paused;
+ button.disabled=true;button.textContent="Kareler çıkarılıyor…";video.pause();clearScannedFrames();
+ progress.hidden=false;progress.max=total;progress.value=0;
+ const canvas=document.createElement("canvas"),context=canvas.getContext("2d",{willReadFrequently:false});
+ let skipped=0;
  try{
- stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:true});
- const v=$("videoPlayer");revokeUrl();v.removeAttribute("src");v.srcObject=stream;v.muted=true;v.controls=false;v.play().catch(()=>{});$("dropZone").hidden=true;$("videoStage").hidden=false;
- chunks=[];let opt={};if(MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus"))opt.mimeType="video/webm;codecs=vp9,opus";else if(MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus"))opt.mimeType="video/webm;codecs=vp8,opus";
- recorder=new MediaRecorder(stream,opt);recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
- recorder.onerror=()=>{toast("Kamera kaydında hata oldu.");stopStream()};
- recorder.onstop=()=>{const blob=new Blob(chunks,{type:recorder.mimeType||"video/webm"});stopStream();v.srcObject=null;v.muted=false;v.controls=true;setFile(new File([blob],"iz-surucu-kamera-kaydi.webm",{type:blob.type,lastModified:Date.now()}),"Kamera kaydı tamamlandı; video yerel olarak açıldı.");$("recordStart").disabled=false;$("recordStop").disabled=true};
- recorder.start(1000);$("recordStart").disabled=true;$("recordStop").disabled=false;$("recordStatus").textContent="Kayıt sürüyor. Bitince Durdur düğmesine bas."
- }catch(e){stopStream();$("recordStatus").textContent=e.name==="NotAllowedError"?"Kamera/mikrofon izni verilmedi. Tarayıcı ayarlarından izin ver.":"Kamera açılamadı: "+e.message}
-});
-$("recordStop").addEventListener("click",()=>{if(recorder&&recorder.state!=="inactive")recorder.stop();$("recordStop").disabled=true});
-$("captureFrame").addEventListener("click",()=>{
- const v=$("videoPlayer");if(!v.videoWidth){toast("Önce video aç.");return}
- const c=document.createElement("canvas"),w=Math.min(v.videoWidth,900);c.width=w;c.height=Math.round(w*v.videoHeight/v.videoWidth);c.getContext("2d").drawImage(v,0,0,c.width,c.height);
- const data=c.toDataURL("image/jpeg",.8);frames.push({time:v.currentTime,data});$("framesStrip").hidden=false;const im=document.createElement("img");im.src=data;im.alt="Video karesi "+time(v.currentTime);im.title=time(v.currentTime);$("framesStrip").appendChild(im);toast(time(v.currentTime)+" karesi geçici notlara eklendi.")
-});
+  for(let second=0;second<total;second++){
+   const target=Math.min(second,Math.max(0,duration-0.03));
+   try{
+    await seekToSecond(video,target);
+    if(!video.videoWidth||!video.videoHeight)throw new Error("Video boyutu okunamadı.");
+    const blob=await makeThumbnail(video,canvas,context);
+    if(!blob)throw new Error("Kare görseli oluşturulamadı.");
+    const url=URL.createObjectURL(blob);frameUrls.push(url);
+    const frame={second,url,width:canvas.width,height:canvas.height};frames.push(frame);addFrameCard(frame);
+   }catch(error){skipped++;}
+   progress.value=second+1;
+   if((second+1)%5===0||second+1===total){
+    $("scanStatus").textContent=(second+1)+"/"+total+" saniye tarandı · "+frames.length+" kare hazır"+(skipped?" · "+skipped+" kare atlandı":"");
+   }
+   if((second+1)%4===0)await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  $("reviewStatus").textContent="KARE ÇIKARIMI TAMAMLANDI";
+  $("scanStatus").textContent="Tamamlandı: "+frames.length+" kare / "+total+" saniye"+(skipped?" · "+skipped+" kare atlandı":"")+". Görsel doğruluk/duygu sınıflandırması yapılmadı.";
+  toast("Saniye saniye kare çıkarımı tamamlandı.");
+ }catch(error){
+  $("scanStatus").textContent="Tarama tamamlanamadı: "+(error.message||"bilinmeyen hata");
+  toast("Kare çıkarımı sırasında hata oluştu.");
+ }finally{
+  try{video.currentTime=Math.min(originalTime,Math.max(0,duration-0.03));}catch(e){}
+  if(wasPlaying)video.play().catch(()=>{});
+  scanBusy=false;button.disabled=false;button.textContent="Her saniyeyi kare kare tara";
+  if(frames.length)progress.value=frames.length;
+ }
+}
+$("scanVideo").addEventListener("click",scanEverySecond);
 $("addNote").addEventListener("click",()=>{
  const txt=$("noteText").value.trim();if(!txt){toast("Önce gözlem yaz.");return}
  notes.push({id:Date.now()+Math.random(),time:$("videoPlayer").currentTime||0,type:$("noteType").value,text:txt});notes.sort((a,b)=>a.time-b.time);$("noteText").value="";renderNotes();draftSave()
@@ -97,6 +169,7 @@ $("analyzeVideo").addEventListener("click",()=>{
  const txt=$("videoTranscript").value.trim();if(!currentFile&&!txt&&!notes.length){toast("Video, metin veya gözlem ekle.");return}
  const card=reportStart("Video inceleme raporu","Kaydedilen verilerin düzenli özeti; otomatik yalan algılaması değildir.");
  section(card,"KAYNAK",currentFile?currentFile.name+" · "+bytes(currentFile.size):"Video dosyası eklenmedi.");
+ section(card,"SANİYE SANİYE KARE ÇIKARIMI",frames.length?frames.length+" adet kare çıkarıldı. Her kare videodaki ilgili saniyeyi temsil eden küçük görseldir; yüz, duygu veya yalan analizi yapılmış değildir.":"Henüz saniye saniye kare çıkarımı yapılmadı.");
  section(card,"GÖZLEMLER",notes.length?notes.map(n=>time(n.time)+" — "+n.type+": "+n.text).join("\n"):"Zaman damgalı gözlem eklenmedi.");
  section(card,"KONUŞMA METNİ",txt||"Konuşma metni eklenmedi.");
  const s=document.createElement("div");s.className="report-section";const h=document.createElement("h4");h.textContent="SONRAKİ KONTROLLER";const ul=document.createElement("ul");checklist(txt,notes).forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.appendChild(li)});s.append(h,ul);card.appendChild(s);
@@ -161,6 +234,6 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEven
 $("installBtn").addEventListener("click",async()=>{if(!installEvent)return;installEvent.prompt();await installEvent.userChoice;installEvent=null;$("installBtn").hidden=true});
 window.addEventListener("appinstalled",()=>toast("Uygulama ana ekrana eklendi."));
 if("serviceWorker" in navigator&&location.protocol!=="file:")addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
-addEventListener("pagehide",stopStream);
+addEventListener("pagehide",()=>{revokeUrl();clearScannedFrames();});
 draftRestore();renderNotes();renderLessons();renderCases();
 })();
