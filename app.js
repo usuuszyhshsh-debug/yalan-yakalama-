@@ -214,7 +214,7 @@ function answer(q){
  if(/yalan mı|doğru mu|yalan söylüyor|yalancı/.test(x))return"Yalnızca metin, video, yüz hareketi veya ses kaydına bakarak güvenilir biçimde “yalan” ya da “doğru” hükmü veremem. Somut iddiayı ve bağımsız kanıtı yaz; doğrulanabilir noktaları ve belirsizlikleri ayırmana yardımcı olabilirim.";
  const l=lessons.find(z=>z.keys.some(k=>x.includes(k)));
  if(l)return l.title+"\n\n"+l.body+"\n\nÖnemli nokta: "+l.take+"\n\nKendine sor: "+l.ask;
- if(/nasıl çalış|ne yapabili|uygulama/.test(x))return"Bu sürüm videoyu cihazında oynatır, kameradan kayıt oluşturur, zaman damgalı gözlem tutar, metinlerde tarih/saat/sayı gibi kontrol noktalarını gösterir ve ders kütüphanesini kullanır. Yüz veya ses üzerinden otomatik yalan sınıflandırması yapmaz.";
+ if(/nasıl çalış|ne yapabili|uygulama/.test(x))return"Bu sürüm yalnızca seçtiğin video dosyasını cihazında oynatır, her saniyeden bir kare çıkarır, zaman damgalı gözlem tutar, metindeki tarih/saat/sayı noktalarını gösterir ve ders kütüphanesini kullanır. Otomatik yüz, ses veya yalan sınıflandırması bağlı değildir.";
  return"Bu başlık için kütüphanemde yeterli doğrulanmış bilgi yok. Yanlış bilgi uydurmayacağım. Soruyu daha somut yazabilir veya kaynaklı ders kartlarına bakabilirsin."
 }
 function chat(text,role){const d=document.createElement("div");d.className="bubble "+role;const b=document.createElement("b");b.textContent=role==="user"?"SEN":"İZ ASİSTANI";const p=document.createElement("p");p.textContent=text;d.append(b,p);$("chatMessages").appendChild(d);$("chatMessages").scrollTop=$("chatMessages").scrollHeight}
