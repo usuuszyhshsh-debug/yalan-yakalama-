@@ -15,11 +15,11 @@
 <div class="review-grid">
 <section class="panel"><div class="panelhead"><div class="index">A</div><div><h2>Video kaynağı</h2><p>Dosya veya canlı kamera</p></div><span class="tag">YEREL İŞLEM</span></div>
 <div id="dropZone" class="drop"><div class="uploadicon">↥</div><b>Videonu buraya bırak</b><small>veya cihazından dosya seç</small><button id="chooseVideo" class="btn primary">Video seç</button><input id="videoFile" type="file" accept="video/*" hidden><small class="muted">MP4, WebM ve tarayıcının desteklediği diğer biçimler</small></div>
-<div id="videoStage" class="video-stage" hidden><video id="videoPlayer" controls playsinline preload="metadata"></video><div class="video-controls"><button id="captureFrame" class="btn soft">◉ Kareyi not al</button><span id="videoClock">00:00 / 00:00</span></div></div>
-<div class="record-row"><div><b>● Kamera kaydı</b><small>Kayıt bu cihazda oluşturulur; otomatik gönderilmez.</small></div><div class="record-actions"><button id="recordStart" class="btn outline">Kaydı başlat</button><button id="recordStop" class="btn danger" disabled>Durdur</button></div></div>
-<p id="recordStatus" class="inline-status">Kamera henüz açılmadı.</p>
+<div id="videoStage" class="video-stage" hidden><video id="videoPlayer" controls playsinline preload="metadata"></video><div class="video-controls"><span id="videoClock">00:00 / 00:00</span></div></div>
+<div class="scan-tools"><button id="scanVideo" class="btn primary">Her saniyeyi kare kare tara</button><span id="scanStatus" class="inline-status">Video yüklendiğinde saniye saniye kare çıkarabilirsin. Otomatik yalan tespiti bu sürümde yoktur.</span></div>
+<progress id="scanProgress" class="scan-progress" value="0" max="1" hidden></progress>
 <div class="metadata"><div><small>DOSYA</small><b id="metaName">Seçilmedi</b></div><div><small>SÜRE</small><b id="metaDuration">—</b></div><div><small>ÇÖZÜNÜRLÜK</small><b id="metaResolution">—</b></div><div><small>BOYUT</small><b id="metaSize">—</b></div><div class="hash"><small>SHA-256 DOSYA ÖZETİ</small><b id="metaHash">Dosya seçildiğinde hesaplanır</b></div></div>
-<div id="framesStrip" class="frames" hidden></div></section>
+<div id="framesStrip" class="frames" hidden aria-label="Saniye saniye çıkarılan video kareleri"></div></section>
 <section class="panel"><div class="panelhead"><div class="index">B</div><div><h2>Zaman çizelgesi</h2><p>Gördüğünü yaz; yorumunu kanıttan ayır.</p></div><span class="tag">ZAMAN DAMGALI</span></div>
 <label for="noteType">Gözlem türü</label><select id="noteType" class="field"><option>Söz / ifade</option><option>Yüz hareketi (yalnızca betimleme)</option><option>Ses / konuşma</option><option>Bağlam</option><option>Görüntü kesintisi / teknik not</option><option>Diğer</option></select>
 <label for="noteText">Gözlemin</label><textarea id="noteText" class="field" rows="4" placeholder="Örn. 00:42 — Kişi cümlesini düzeltti. Ne gördüğünü yaz; nedenini tahmin etme."></textarea><button id="addNote" class="btn primary wide">＋ Zaman çizelgesine ekle</button>
