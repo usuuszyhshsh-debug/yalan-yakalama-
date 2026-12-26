@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220"><meta name="description" content="Kanıta dayalı video ve metin inceleme, dedektiflik öğrenme aracı.">
+<title>İZ SÜRÜCÜ — İnceleme Masası</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><link rel="stylesheet" href="./styles.css">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body><div class="shell">
+<header class="topbar"><a class="brand" href="#"><span class="mark"><i></i><i></i><i></i></span><span><b>İZ SÜRÜCÜ</b><small>İNCELEME MASASI</small></span></a><div class="top-actions"><span class="privacy"><i></i>Cihazında kalır</span><button id="installBtn" class="iconbtn" hidden>＋ Yükle</button><button id="helpBtn" class="iconbtn" aria-label="Yardım">?</button></div></header>
+<nav class="nav"><button class="tab active" data-view="review">▣ Video inceleme</button><button class="tab" data-view="text">⌕ Metin analizi</button><button class="tab" data-view="academy">◈ Akademi</button><button class="tab" data-view="cases">▤ Dosyalarım</button></nav>
+<main>
+<section id="view-review" class="view active">
+<div class="heading"><div><p class="eyebrow">DOSYA LABORATUVARI / 01</p><h1>Görüntüyü incele.<br><em>Kanıtı ayır.</em></h1><p class="sub">Video yükle veya kamerayla kayıt al. Zaman damgalı gözlemlerini ve konuşma metnini birlikte değerlendir.</p></div><div class="statusbox"><small>İNCELEME DURUMU</small><b id="reviewStatus">BEKLEMEDE</b><small>Otomatik suçlama yapılmaz</small></div></div>
+<div class="review-grid">
+<section class="panel"><div class="panelhead"><div class="index">A</div><div><h2>Video kaynağı</h2><p>Dosya veya canlı kamera</p></div><span class="tag">YEREL İŞLEM</span></div>
+<div id="dropZone" class="drop"><div class="uploadicon">↥</div><b>Videonu buraya bırak</b><small>veya cihazından dosya seç</small><button id="chooseVideo" class="btn primary">Video seç</button><input id="videoFile" type="file" accept="video/*" hidden><small class="muted">MP4, WebM ve tarayıcının desteklediği diğer biçimler</small></div>
+<div id="videoStage" class="video-stage" hidden><video id="videoPlayer" controls playsinline preload="metadata"></video><div class="video-controls"><button id="captureFrame" class="btn soft">◉ Kareyi not al</button><span id="videoClock">00:00 / 00:00</span></div></div>
+<div class="record-row"><div><b>● Kamera kaydı</b><small>Kayıt bu cihazda oluşturulur; otomatik gönderilmez.</small></div><div class="record-actions"><button id="recordStart" class="btn outline">Kaydı başlat</button><button id="recordStop" class="btn danger" disabled>Durdur</button></div></div>
+<p id="recordStatus" class="inline-status">Kamera henüz açılmadı.</p>
+<div class="metadata"><div><small>DOSYA</small><b id="metaName">Seçilmedi</b></div><div><small>SÜRE</small><b id="metaDuration">—</b></div><div><small>ÇÖZÜNÜRLÜK</small><b id="metaResolution">—</b></div><div><small>BOYUT</small><b id="metaSize">—</b></div><div class="hash"><small>SHA-256 DOSYA ÖZETİ</small><b id="metaHash">Dosya seçildiğinde hesaplanır</b></div></div>
+<div id="framesStrip" class="frames" hidden></div></section>
+<section class="panel"><div class="panelhead"><div class="index">B</div><div><h2>Zaman çizelgesi</h2><p>Gördüğünü yaz; yorumunu kanıttan ayır.</p></div><span class="tag">ZAMAN DAMGALI</span></div>
+<label for="noteType">Gözlem türü</label><select id="noteType" class="field"><option>Söz / ifade</option><option>Yüz hareketi (yalnızca betimleme)</option><option>Ses / konuşma</option><option>Bağlam</option><option>Görüntü kesintisi / teknik not</option><option>Diğer</option></select>
+<label for="noteText">Gözlemin</label><textarea id="noteText" class="field" rows="4" placeholder="Örn. 00:42 — Kişi cümlesini düzeltti. Ne gördüğünü yaz; nedenini tahmin etme."></textarea><button id="addNote" class="btn primary wide">＋ Zaman çizelgesine ekle</button>
+<div class="timeline-title"><b>Gözlem kayıtları</b><small id="noteCount">0 kayıt</small></div><div id="notesList" class="notes empty">Henüz gözlem yok. Videoyu durdurup o an için not ekleyebilirsin.</div></section></div>
+<section class="panel transcript"><div class="panelhead"><div class="index">C</div><div><h2>Konuşma ve iddialar</h2><p>Videoda söylenenleri veya kontrol etmek istediğin iddiayı yaz.</p></div><span class="tag">METİN GİRDİSİ</span></div>
+<textarea id="videoTranscript" class="field" rows="5" placeholder="Konuşmayı buraya yaz veya konuşma dökümünü yapıştır. Kimin ne söylediğini ve mümkünse zamanını belirt."></textarea>
+<div class="actionsline"><small>Bu sürüm ses kaydını otomatik yazıya çevirmez. Metni sen ekleyebilirsin.</small><button id="analyzeVideo" class="btn primary">İnceleme raporu oluştur →</button></div><div id="videoReport" class="report"></div></section>
+</section>
+
+<section id="view-text" class="view">
+<div class="heading"><div><p class="eyebrow">İDDİA İNCELEME / 02</p><h1>Metni sorgula.<br><em>Çelişkiyi araştır.</em></h1><p class="sub">Bir veya iki anlatımı karşılaştır. Uygulama dil özelliklerini gösterir; doğruluk kararını kanıtsız vermez.</p></div></div>
+<div class="text-grid"><section class="panel"><div class="panelhead"><div class="index">A</div><div><h2>İlk anlatım</h2><p>İncelenecek metin</p></div></div><textarea id="textA" class="field tall" placeholder="İlk anlatımı buraya yaz..."></textarea></section><section class="panel"><div class="panelhead"><div class="index">B</div><div><h2>İkinci anlatım</h2><p>Varsa karşılaştırılacak metin</p></div></div><textarea id="textB" class="field tall" placeholder="Aynı olayla ilgili ikinci anlatımı yaz. Boş bırakabilirsin."></textarea></section></div>
+<div class="analyze-bar"><div><b>İnceleme nasıl çalışır?</b><small>Tarih/saat ve sayı farklılıklarını, belirsiz ifadeleri ve doğrulanması gereken iddiaları gösterir. Bunların hiçbiri tek başına yalan kanıtı değildir.</small></div><button id="analyzeText" class="btn primary">Metinleri incele →</button></div><div id="textReport" class="report"></div>
+</section>
+
+<section id="view-academy" class="view"><div class="heading"><div><p class="eyebrow">BİLGİ KÜTÜPHANESİ / 03</p><h1>Dedektiflik <em>akademisi.</em></h1><p class="sub">Mikro ifadelerden kanıt değerlendirmeye: bilimsel sınırlarıyla öğren.</p></div><div class="stamp">ARAŞTIRMA<br><b>ODAKLI</b></div></div>
+<section class="panel tutor"><div class="panelhead"><div class="index">✦</div><div><h2>İZ Asistanı</h2><p>Bir konu sor; kaynaklı ders notlarından açıklayayım.</p></div><span class="tag">TÜRKÇE</span></div><div id="chatMessages" class="chat"><div class="bubble assistant"><b>İZ ASİSTANI</b><p>“Mikro ifadeler nedir?”, “Göz kaçırmak yalan belirtisi mi?” veya “Video kanıtı nasıl korunur?” diye sorabilirsin. Bilmediğim konularda bilgi uydurmam.</p></div></div><form id="askForm" class="ask"><input id="askInput" class="field" maxlength="500" placeholder="Örn. Mikro ifadeleri anlat..." autocomplete="off"><button class="btn primary">Sor →</button></form><div class="quick"><button data-question="Mikro ifadeleri anlat">Mikro ifadeler</button><button data-question="Göz kaçırmak yalan belirtisi mi?">Göz teması</button><button data-question="FACS nedir?">FACS</button><button data-question="Video kanıtını nasıl korurum?">Video kanıtı</button></div></section>
+<div class="toolbar"><div><p class="eyebrow">DERSLER</p><h2>Bilgi kartları</h2></div><input id="lessonSearch" class="field search" type="search" placeholder="Ders ara..."></div><div id="lessonGrid" class="lessons"></div>
+<section class="panel sources"><div class="panelhead"><div class="index">R</div><div><h2>Bilimsel kaynaklar</h2><p>Derslerin dayandığı temel yayınlar</p></div></div><div class="source-list">
+<a href="https://pubmed.ncbi.nlm.nih.gov/16859438/" target="_blank" rel="noopener">Bond & DePaulo (2006) — Deception judgment accuracy <span>PubMed ↗</span></a>
+<a href="https://pubmed.ncbi.nlm.nih.gov/30609913/" target="_blank" rel="noopener">Vrij, Hartwig & Granhag (2019) — Reading Lies <span>PubMed ↗</span></a>
+<a href="https://www.frontiersin.org/journals/psychology/articles/10.3389/fpsyg.2022.835285/full" target="_blank" rel="noopener">Brennen & Magnussen (2022) — Verbal cues <span>Frontiers ↗</span></a>
+<a href="https://journals.sagepub.com/doi/10.1177/09637214231173095" target="_blank" rel="noopener">Brennen & Magnussen (2023) — Lie Detection: What Works? <span>Review ↗</span></a>
+<a href="https://www.swgde.org/documents/published-complete-listing/18-v-001-best-practices-for-digital-forensic-video-analysis/" target="_blank" rel="noopener">SWGDE — Digital forensic video analysis <span>Teknik rehber ↗</span></a>
+<a href="https://www.swgde.org/documents/published-complete-listing/23-v-001-best-practices-for-digital-video-authentication/" target="_blank" rel="noopener">SWGDE — Video authentication <span>Teknik rehber ↗</span></a></div></section></section>
+
+<section id="view-cases" class="view"><div class="heading"><div><p class="eyebrow">KAYIT DEFTERİ / 04</p><h1>İnceleme <em>dosyaların.</em></h1><p class="sub">Raporlarını ve notlarını bu cihazda sakla. Video dosyasının kendisi kaydedilmez.</p></div></div>
+<section class="panel save-panel"><div class="panelhead"><div class="index">＋</div><div><h2>Mevcut incelemeyi kaydet</h2><p>Metin ve zaman çizelgesi cihazında saklanır.</p></div></div><label for="caseTitle">Dosya adı</label><input id="caseTitle" class="field" maxlength="80" placeholder="Örn. Görüşme kaydı — 01"><button id="saveCase" class="btn primary">Dosyayı kaydet</button></section>
+<div class="toolbar"><div><p class="eyebrow">YEREL KAYITLAR</p><h2>Dosyalar</h2></div><button id="clearCases" class="btn quiet">Tüm kayıtları sil</button></div><div id="casesList" class="cases empty">Henüz kaydedilmiş dosya yok.</div></section>
+</main>
+<footer><span>İZ SÜRÜCÜ • SÜRÜM 1.0</span><span>Gözlem ≠ kanıt ≠ hüküm</span></footer></div>
+<dialog id="helpDialog"><form method="dialog"><button class="close">×</button></form><p class="eyebrow">ÖNEMLİ BİLGİ</p><h2>Bu uygulama ne yapar?</h2><p>Video oynatır, kameradan kayıt alır, teknik dosya bilgilerini gösterir, zaman damgalı gözlem ve metin raporları oluşturur. Eğitim bölümünde dedektiflik ve davranış bilimi konularını açıklar.</p><p><b>Ne yapamaz?</b> Birinin yalan söylediğini yüzünden, gözünden, sesinden veya tek bir davranışından kesin olarak anlayamaz. Mikro ifade, stres veya göz teması otomatik yalan göstergesi değildir.</p><p>Video bu sürümde cihazından sunucuya yüklenmez. Notlar tarayıcının yerel depolamasında kalır. Önemli konularda orijinal kayıt ve bağımsız kanıt gerekir.</p><button id="closeHelp" class="btn primary wide">Anladım</button></dialog>
+<div id="toast" class="toast" role="status" aria-live="polite"></div><script src="./app.js" defer></script></body></html>
